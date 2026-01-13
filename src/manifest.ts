@@ -35,10 +35,10 @@ export async function getManifest() {
       128: 'assets/icon-512.png',
     },
     permissions: [
+      'sidePanel',
       'tabs',
       'storage',
       'activeTab',
-      'sidePanel',
     ],
     host_permissions: ['*://*/*'],
     content_scripts: [

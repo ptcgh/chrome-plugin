@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useToggle } from '@vueuse/core'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { sendMessage } from 'webext-bridge/content-script'
 import 'uno.css'
 import SharedSubtitle from '../../components/SharedSubtitle.vue'
 
@@ -253,6 +254,34 @@ function handleClickOutside(e: MouseEvent) {
   }
 }
 
+// 打开side panel
+
+const tips = ref('')
+
+async function openSidePanel() {
+  try {
+    const res = await sendMessage(
+      'open-side-panel',
+      { action: 'open' },
+      'background',
+    )
+    if (res.status === 'need_click_icon') {
+      tips.value = res.message
+      // 通知background高亮扩展图标
+      sendMessage('highlight-icon', {}, 'background')
+      // 可选：自动聚焦到扩展图标区域（提升用户体验）
+
+      await new Promise(resolve => setTimeout(resolve, 500))
+      // eslint-disable-next-line no-alert
+      alert('请点击浏览器右上角的扩展图标完成操作')
+    }
+  }
+  catch (error) {
+    console.error('发送消息失败：', error)
+    tips.value = '操作失败，请重试'
+  }
+}
+
 // 添加全局事件监听
 onMounted(() => {
   document.addEventListener('mousemove', handleMouseMove)
@@ -313,12 +342,18 @@ onUnmounted(() => {
         left: `${divPosition.left}px`,
         top: `${divPosition.top}px`,
       }"
-      @click="(e) => { e.stopPropagation(); chrome?.runtime?.sendMessage?.({ action: 'openOptions' }); }"
+      @click="(e) => { e.stopPropagation(); }"
     >
       <h1 class="text-lg">
         Chrome-Plugin
       </h1>
       <SharedSubtitle />
+      <button
+        class="mt-3 px-4 py-2 bg-teal-600 text-white rounded hover:bg-teal-700 transition-colors"
+        @click="openSidePanel"
+      >
+        打开侧边面板
+      </button>
     </div>
   </div>
 </template>
